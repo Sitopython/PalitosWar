@@ -1,2 +1,1 @@
-Prueba de commit desde Claude.
-Si ves este archivo en GitHub, los commits al repo funcionan.
+prueba de commit desde la compu
