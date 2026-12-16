@@ -92,6 +92,7 @@ var raton := Vector2.ZERO
 var zonas_botones := []
 var rects_pausa: Array[Rect2] = []
 var rng := RandomNumberGenerator.new()
+var turno_palitos := 0           # para mover de a tandas a los palitos lejanos
 
 # tu aldea
 var aldea := Vector2.ZERO
@@ -958,8 +959,7 @@ func _process(dt: float) -> void:
 			cam += dir.normalized() * VELOCIDAD_CAMARA * rapido / zoom * dt
 	if not pausa and tutorial < 0 and not ajustes_abierto:   # mientras habla Celeste, todo quieto
 		_sincronizar_mis_palitos()
-		for p in palitos:
-			p.actualizar(dt)
+		_mover_palitos(dt)
 		estado["tiempo_jugado"] = float(estado["tiempo_jugado"]) + dt
 		# el reloj avanza suave; cada hora entera se cobra la producción
 		var hora := float(estado["hora"]) + dt / SEGUNDOS_POR_HORA
@@ -1006,6 +1006,19 @@ func _process(dt: float) -> void:
 	Edificios.llenado = clampf(float(estado["oro"]) / Aldea.capacidad_oro(estado), 0.0, 1.0)
 	_actualizar_vista()
 	_actualizar_sonido()
+
+
+# Los palitos que se ven caminan en cada cuadro; los que están lejos de la cámara, uno de cada
+# cuatro por cuadro (con el paso cuatro veces más largo). No se nota y ahorra mucho en el navegador.
+func _mover_palitos(dt: float) -> void:
+	var r := _vista().grow(250)
+	turno_palitos = (turno_palitos + 1) % 4
+	for i in palitos.size():
+		var p := palitos[i]
+		if r.has_point(p.pos):
+			p.actualizar(dt)
+		elif i % 4 == turno_palitos:
+			p.actualizar(dt * 4.0)
 
 
 func _terminar_batalla() -> void:

@@ -968,41 +968,65 @@ float det(vec2 p, float esc) {
 
 void fragment() {
 	vec4 d = dato(pm);
-	// en calidad baja no hay textura: solo los colores de cada zona, que se mezclan suave en los bordes
-	float tx = calidad < 0.5 ? 0.0 : 1.0;
-	float h = d.r + tx * ((det(pm, 6.0) - 0.5) * 0.07 + (det(pm, 1.6) - 0.5) * 0.02);
+	// en calidad baja no hay textura: solo los colores de cada zona, que se mezclan suave en los bordes.
+	// Los "if (hd)" evitan leer texturas que no se usan (en el navegador eso pesa mucho).
+	bool hd = calidad > 0.5;
+	float tx = hd ? 1.0 : 0.0;
+	float h = d.r;
+	if (hd) {
+		h += (det(pm, 6.0) - 0.5) * 0.07 + (det(pm, 1.6) - 0.5) * 0.02;
+	}
 	float px = length(fwidth(pm));
 	vec3 col;
 	if (h <= 0.0) {
 		// mar: más claro cerca de la costa, con brillos que se mueven
 		float prof = smoothstep(0.0, -0.5, h);
 		col = mix(vec3(0.33, 0.66, 0.76), vec3(0.06, 0.20, 0.38), pow(prof, 0.55));
-		col *= mix(1.0, 0.96 + 0.08 * det(pm * 0.5 + vec2(TIME * 6.0, TIME * 2.0), 3.0), tx);
-		col = mix(col, vec3(0.86, 0.94, 0.96), smoothstep(-0.012, 0.0, h) * 0.55 * tx);
+		if (hd) {
+			col *= 0.96 + 0.08 * det(pm * 0.5 + vec2(TIME * 6.0, TIME * 2.0), 3.0);
+			col = mix(col, vec3(0.86, 0.94, 0.96), smoothstep(-0.012, 0.0, h) * 0.55);
+		}
 	} else {
 		float e = d.g;
 		float hu = d.b;
 		col = mix(vec3(0.76, 0.71, 0.46), vec3(0.47, 0.64, 0.31), smoothstep(0.22, 0.55, hu));
 		float borde_b = mix(0.06, 0.015, tx);
-		float fb = smoothstep(umbral_bosque - borde_b, umbral_bosque + borde_b, hu + tx * (det(pm, 2.0) - 0.5) * 0.08);
-		col = mix(col, vec3(0.22, 0.39, 0.20) * mix(1.0, 0.8 + 0.4 * det(pm, 0.35), tx), fb * 0.85);
-		col *= mix(1.0, 0.93 + 0.14 * det(pm, 0.8), tx);
+		float hu_b = hu;
+		vec3 c_bosque = vec3(0.22, 0.39, 0.20);
+		if (hd) {
+			hu_b += (det(pm, 2.0) - 0.5) * 0.08;
+			c_bosque *= 0.8 + 0.4 * det(pm, 0.35);
+		}
+		float fb = smoothstep(umbral_bosque - borde_b, umbral_bosque + borde_b, hu_b);
+		col = mix(col, c_bosque, fb * 0.85);
+		if (hd) {
+			col *= 0.93 + 0.14 * det(pm, 0.8);
+		}
 		col = mix(col, vec3(0.62, 0.56, 0.43), smoothstep(0.36, 0.50, e));
 		col = mix(col, vec3(0.56, 0.54, 0.53), smoothstep(0.52, 0.64, e));
-		float ny = pm.y + tx * (det(pm, 8.0) - 0.5) * 500.0;
+		float ny = pm.y;
+		if (hd) {
+			ny += (det(pm, 8.0) - 0.5) * 500.0;
+		}
 		// la nieve aparece de a poco (más ancho el paso en calidad baja)
 		float paso_n = mix(320.0, 120.0, tx);
 		float nieve = max(smoothstep(mix(0.62, 0.70, tx), 0.78, e), 1.0 - smoothstep(linea_nieve - paso_n, linea_nieve + paso_n, ny));
 		col = mix(col, vec3(0.93, 0.95, 0.98), nieve * 0.93);
 		col = mix(vec3(0.88, 0.82, 0.60), col, smoothstep(0.004, 0.024, h));
 		// relieve con luz desde arriba a la izquierda; de cerca se suma el relieve fino
-		float o = celda * 1.5;
-		float gx = dato(pm + vec2(o, 0.0)).g - dato(pm - vec2(o, 0.0)).g;
-		float gy = dato(pm + vec2(0.0, o)).g - dato(pm - vec2(0.0, o)).g;
-		float fx = det(pm + vec2(3.0, 0.0), 1.6) - det(pm - vec2(3.0, 0.0), 1.6);
-		float fy = det(pm + vec2(0.0, 3.0), 1.6) - det(pm - vec2(0.0, 3.0), 1.6);
-		float luz = (gx + gy) * 2.2 + (fx + fy) * 0.35 * smoothstep(0.2, 0.6, e + 0.2);
-		col *= 1.0 + clamp(luz, -0.5, 0.45) * tx;
+		if (hd) {
+			float o = celda * 1.5;
+			float gx = dato(pm + vec2(o, 0.0)).g - dato(pm - vec2(o, 0.0)).g;
+			float gy = dato(pm + vec2(0.0, o)).g - dato(pm - vec2(0.0, o)).g;
+			float luz = (gx + gy) * 2.2;
+			float fino = smoothstep(0.2, 0.6, e + 0.2);
+			if (fino > 0.0) {   // el relieve fino solo en lomas y montañas
+				float fx = det(pm + vec2(3.0, 0.0), 1.6) - det(pm - vec2(3.0, 0.0), 1.6);
+				float fy = det(pm + vec2(0.0, 3.0), 1.6) - det(pm - vec2(0.0, 3.0), 1.6);
+				luz += (fx + fy) * 0.35 * fino;
+			}
+			col *= 1.0 + clamp(luz, -0.5, 0.45);
+		}
 		// naciones: franja de color en el borde, línea de frontera, niebla y selección
 		float nt = d.a * 2.0 - 1.0;
 		float mejor = -1e9;
@@ -1109,11 +1133,15 @@ func _dibujar_malla(nodo: Node2D, ci) -> void:
 	nodo.draw_mesh(m, null)
 
 
+# Ríos y muralla juntos en una sola malla: antes eran cientos de dibujos sueltos por cuadro
+# (cada pedacito de la muralla punteada), y en el navegador eso trababa el juego.
 func _dibujar_fijo() -> void:
+	var ci := Pincel.new()
 	for r in rios:
-		fijo.draw_polyline(r, Color("2f6f9f"), 11.0, true)
-		fijo.draw_polyline(r, Color("6fb0d8"), 5.0, true)
-	_muralla_cho(fijo)
+		ci.draw_polyline(r, Color("2f6f9f"), 11.0, true)
+		ci.draw_polyline(r, Color("6fb0d8"), 5.0, true)
+	_muralla_cho(ci)
+	_dibujar_malla(fijo, ci)
 
 
 # Los árboles y las montañas de un pedazo van en "multimallas" (una por tipo: la placa de video
@@ -1225,7 +1253,7 @@ func _contorno(ci, poli: PackedVector2Array, color: Color, w: float) -> void:
 	ci.draw_polyline(v, color, w, true)
 
 
-func _punteada(ci: CanvasItem, pts: PackedVector2Array, color: Color, w: float, guion: float) -> void:
+func _punteada(ci, pts: PackedVector2Array, color: Color, w: float, guion: float) -> void:
 	var acumulado := 0.0
 	for i in pts.size() - 1:
 		var a := pts[i]
@@ -1509,7 +1537,7 @@ func _castillo(ci, p: Vector2, color: Color, oscuro: bool) -> void:
 	ci.draw_rect(muro, linea, false, 1.5)
 
 
-func _muralla_cho(ci: CanvasItem) -> void:
+func _muralla_cho(ci) -> void:
 	var pts := PackedVector2Array()
 	for i in 161:
 		pts.append(muralla_centro + Vector2.from_angle(TAU * i / 160.0) * muralla_radio)
