@@ -7,26 +7,49 @@ const BORDE := Color("2a1d12")
 const ALTO := 30.0
 
 
-# Una barra: dibujo a la izquierda, relleno de 0 a 1 y el número. Devuelve su rectángulo.
+# Una barra: dibujo a la izquierda (en una medalla), relleno de 0 a 1 y el número. Devuelve su rectángulo.
 static func barra(ci: CanvasItem, p: Vector2, ancho: float, icono: String, txt: String, lleno: float, color: Color,
 		t: float, chico: String = "") -> Rect2:
 	var r := Rect2(p, Vector2(ancho, ALTO))
-	Util.panel(ci, r, Color(0.09, 0.07, 0.06, 0.9), BORDE, 15, 2.5, 5)
+	# el canal: madera bien oscura, hundida, con un borde dorado gastado
+	Util.panel(ci, r, Color("140d08"), BORDE, 15, 2, 5)
+	Util.filete(ci, r.grow(-2), Color(Util.ORO_FILETE, 0.4), 13, 1)
 	var dentro := r.grow(-4)
+	dentro.position.x += 16   # lo que queda tapado por la medalla no se llena
+	dentro.size.x -= 16
+	ci.draw_rect(Rect2(dentro.position.x, dentro.position.y + 1, dentro.size.x, 3), Color(0, 0, 0, 0.35))   # sombra interna
 	if lleno > 0.0:
 		var w := maxf(dentro.size.y, dentro.size.x * clampf(lleno, 0.0, 1.0))
-		Util.panel(ci, Rect2(dentro.position, Vector2(w, dentro.size.y)), color.darkened(0.12), Color(0, 0, 0, 0), 11, 0)
-		Util.panel(ci, Rect2(dentro.position + Vector2(5, 2), Vector2(w - 10, 7)), Color(1, 1, 1, 0.28), Color(0, 0, 0, 0), 4, 0)
+		var rl := Rect2(dentro.position, Vector2(w, dentro.size.y))
+		Util.panel(ci, rl, color.darkened(0.25), Color(0, 0, 0, 0), 11, 0)
+		Util.panel(ci, Rect2(rl.position, Vector2(w, rl.size.y * 0.62)), color, Color(0, 0, 0, 0), 11, 0)
+		Util.panel(ci, Rect2(rl.position + Vector2(5, 2), Vector2(w - 10, 5)), Color(1, 1, 1, 0.32), Color(0, 0, 0, 0), 3, 0)
 	var x := r.position.x + 36
-	var w_txt := r.end.x - 10 - x
-	Util.texto(ci, Vector2(x, r.position.y + (5 if chico == "" else 1)), txt, 17, Color.WHITE, w_txt, true, 5, Color(0.1, 0.06, 0.03, 0.9))
+	var w_txt := r.end.x - 8 - x
+	Util.texto(ci, Vector2(x, r.position.y + (3 if chico == "" else -1)), txt, 18, Color("fff6e0"), w_txt, true, 5, Color(0.08, 0.04, 0.02, 0.95))
 	if chico != "":
-		Util.texto(ci, Vector2(x, r.position.y + 17), chico, 10, Color(1, 0.95, 0.8), w_txt, true, 3, Color(0.1, 0.06, 0.03, 0.9))
-	dibujo(ci, icono, r.position + Vector2(14, ALTO / 2), t)
+		Util.texto(ci, Vector2(x, r.position.y + 17), chico, 10, Color(1, 0.9, 0.7), w_txt, true, 3, Color(0.08, 0.04, 0.02, 0.95))
+	var c := r.position + Vector2(14, ALTO / 2)
+	if icono != "oro":   # la moneda ya es redonda; los demás van en una medalla de madera con aro dorado
+		ci.draw_circle(c + Vector2(0, 1.5), 19, BORDE, true, -1, true)
+		ci.draw_circle(c, 17.5, Color("3d2a1b"), true, -1, true)
+		ci.draw_circle(c + Vector2(0, -3), 14, Color("4d3524"), true, -1, true)
+		ci.draw_arc(c, 17.5, 0, TAU, 40, Util.ORO_FILETE, 2.0, true)
+		ci.draw_arc(c, 14.8, PI * 1.1, PI * 1.6, 12, Color(1, 0.9, 0.7, 0.35), 1.5, true)
+	dibujo(ci, icono, c, t, 0.82 if icono != "oro" else 1.0)
 	return r
 
 
-static func dibujo(ci: CanvasItem, cual: String, c: Vector2, t: float) -> void:
+static func dibujo(ci: CanvasItem, cual: String, c: Vector2, t: float, escala: float = 1.0) -> void:
+	if escala != 1.0:   # se dibuja alrededor del (0, 0) y se lleva a c, más chico
+		ci.draw_set_transform(c, 0.0, Vector2(escala, escala))
+		c = Vector2.ZERO
+	_dibujo(ci, cual, c, t)
+	if escala != 1.0:
+		ci.draw_set_transform(Vector2.ZERO)
+
+
+static func _dibujo(ci: CanvasItem, cual: String, c: Vector2, t: float) -> void:
 	match cual:
 		"oro":   # una moneda con un palito grabado
 			ci.draw_circle(c + Vector2(0, 2), 19, BORDE, true, -1, true)
@@ -97,7 +120,7 @@ static func dibujo(ci: CanvasItem, cual: String, c: Vector2, t: float) -> void:
 
 # El cartelito que aparece al pasar el ratón.
 static func cartel(ci: CanvasItem, r: Rect2, txt: String) -> void:
-	var w := Util.ancho(txt, 14) + 24
-	var c := Rect2(clampf(r.get_center().x - w / 2, 12, Datos.ANCHO - w - 12), r.end.y + 8, w, 28)
-	Util.panel(ci, c, Color(0.07, 0.08, 0.13, 0.95), Datos.ORO_OSCURO, 8, 1.5)
+	var w := Util.ancho(txt, 14) + 28
+	var c := Rect2(clampf(r.get_center().x - w / 2, 12, Datos.ANCHO - w - 12), r.end.y + 8, w, 30)
+	Util.marco(ci, c, 8, 6)
 	Util.texto(ci, c.position + Vector2(0, 5), txt, 14, Datos.TEXTO, w)

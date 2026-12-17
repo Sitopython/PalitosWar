@@ -173,7 +173,7 @@ func _draw() -> void:
 	if abierta == "":
 		return
 	draw_rect(Rect2(0, 0, Datos.ANCHO, Datos.ALTO), Color(0.02, 0.03, 0.06, 0.72))
-	Util.panel(self, CAJA, Datos.PERGAMINO, Datos.ORO_OSCURO, 18, 3, 16)
+	Util.marco_pergamino(self, CAJA, 18, 16)
 	if VENTANAS_ALDEA.has(abierta):
 		_ventana_aldea()
 		return
@@ -538,7 +538,7 @@ func _transformar() -> void:
 	zonas.clear()   # mientras está abierta, lo de atrás no se toca
 	draw_rect(CAJA, Color(0.05, 0.04, 0.03, 0.6))
 	var c := Rect2(640 - 330, 150, 660, 390)
-	Util.panel(self, c, Datos.PERGAMINO, Datos.ORO, 16, 3, 14)
+	Util.marco_pergamino(self, c, 16, 14)
 	Util.titulo_centrado(self, c.position.y + 18, "Transformar a %s en..." % h["nombre"], 30, Datos.TINTA, c.get_center().x)
 	var rc := Rect2(c.end.x - 50, c.position.y + 14, 36, 36)
 	Util.boton(self, rc, "✕", rc.has_point(raton), true, 17)

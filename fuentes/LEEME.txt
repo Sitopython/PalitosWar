@@ -1,1 +1,4 @@
-Fuentes medievales (licencia OFL) usadas por el juego.
+Fuentes medievales (licencia OFL, ver OFL.txt) usadas por el juego.
+- Alegreya.ttf: textos y números (fuente variable: el grosor se elige en datos.gd).
+- Cinzel.ttf: títulos.
+Van adentro del juego, así se ven igual en Windows y en el navegador.

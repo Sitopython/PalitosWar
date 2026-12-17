@@ -1415,7 +1415,7 @@ func _dibujar_ui() -> void:
 		var txt: String = Aldea.EDIFICIOS[colocando]["nombre"] + ("" if motivo_colocar == "" else ": " + motivo_colocar)
 		var w := Util.ancho(txt, 15, true) + 20
 		var r := Rect2(raton + Vector2(-w / 2, 26), Vector2(w, 28))
-		Util.panel(ci, r, Color(0.07, 0.08, 0.13, 0.85), Datos.ORO if motivo_colocar == "" else Color("d6503e"), 8, 1.5)
+		Util.marco(ci, r, 8, 4, Util.MADERA if motivo_colocar == "" else Color("4a1d16"))
 		Util.texto(ci, r.position + Vector2(0, 4), txt, 15, Datos.TEXTO, w, true)
 	if not seleccion.is_empty() and (tutorial < 0 or TUTORIAL[tutorial][2].begins_with("oficio:")):
 		_dibujar_caja_info(ci)
@@ -1431,7 +1431,7 @@ func _dibujar_ui() -> void:
 	if t_aviso > 0:
 		var w := Util.ancho(aviso, 20, true) + 44
 		var r := Rect2(Datos.MAPA_ANCHO / 2.0 - w / 2, 96, w, 42)
-		Util.panel(ci, r, Color(0.07, 0.08, 0.13, 0.9), Datos.ORO, 12, 2, 6)
+		Util.marco(ci, r, 12, 8, Util.MADERA, 0.8)
 		Util.texto(ci, r.position + Vector2(0, 9), aviso, 20, Datos.ORO, w, true)
 	if pausa:
 		_dibujar_pausa(ci)
@@ -1497,14 +1497,18 @@ func _dibujar_nombres(ci: CanvasItem) -> void:
 # Arriba: a la izquierda tu imperio y la fecha; al lado, las barras de recursos (con dibujos).
 func _dibujar_hud(ci: CanvasItem) -> void:
 	var r := Rect2(14, 12, 226, 70)
-	Util.panel(ci, r, Color(0.08, 0.07, 0.06, 0.86), Datos.ORO_OSCURO, 12, 2, 6)
-	Util.titulo(ci, r.position + Vector2(14, 4), estado["nombre_imperio"], 22, Datos.ORO)
+	Util.marco(ci, r, 12, 8, Util.MADERA, 0.6)
+	var tam_nombre := 20
+	while tam_nombre > 12 and Datos.fuente_titulo.get_string_size(estado["nombre_imperio"], HORIZONTAL_ALIGNMENT_LEFT, -1, tam_nombre).x > 160:
+		tam_nombre -= 1
+	Util.titulo(ci, r.position + Vector2(14, 7 + (20 - tam_nombre) / 2), estado["nombre_imperio"], tam_nombre, Datos.ORO, -1, 3)
+	ci.draw_line(r.position + Vector2(14, 37), r.position + Vector2(170, 37), Color(Util.ORO_FILETE, 0.35), 1.0)
 	var dia := int(estado["dia"])
 	var anio := (dia - 1) / 120 + 1
 	var estacion: String = ESTACIONES[((dia - 1) / 30) % 4]
 	var hora := float(estado["hora"])
-	Util.texto(ci, r.position + Vector2(14, 40), "Día %d de %s, Año %d · %02d:%02d" % [(dia - 1) % 30 + 1, estacion, anio,
-			int(hora), int(fmod(hora, 1.0) * 60) / 10 * 10], 13, Datos.TEXTO)
+	Util.texto(ci, r.position + Vector2(14, 43), "Día %d de %s, Año %d · %02d:%02d" % [(dia - 1) % 30 + 1, estacion, anio,
+			int(hora), int(fmod(hora, 1.0) * 60) / 10 * 10], 13, Color(Datos.TEXTO, 0.85))
 	_sol_o_luna(ci, r.position + Vector2(196, 22), hora)
 	var pob: int = estado["habitantes"].size()
 	var cap := Aldea.capacidad(estado)
@@ -1534,11 +1538,11 @@ func _dibujar_hud(ci: CanvasItem) -> void:
 			Datos.VERDE if pob < cap else naranja, t), "Tus palitos y cuántos entran · la barra muestra cuánto falta para que nazca otro"])
 	if tutorial < 0:
 		if not tiene_contenedor and not _sel_ayuntamiento().is_empty():
-			Util.texto(ci, Vector2(262, 56), "¡Construí el Contenedor: es gratis!", 13, Color("ffd060"), -1, true, 4)
+			Util.etiqueta(ci, Vector2(262, 54), "¡Construí el Contenedor: es gratis!", 13, Color("ffd060"))
 		elif oro >= tope:
-			Util.texto(ci, Vector2(262, 56), "Contenedor lleno: no entra más oro", 13, Color("f0a060"), -1, true, 4)
+			Util.etiqueta(ci, Vector2(262, 54), "Contenedor lleno: no entra más oro", 13, Color("f0a060"))
 		if pob >= cap:
-			Util.texto(ci, Vector2(988, 56), "Sin lugar: construí más casas", 13, Color("f0a060"), 200, true, 4)
+			Util.etiqueta(ci, Vector2(1026, 54), "Sin lugar: construí más casas", 13, Color("f0a060"))
 	for z in zonas_recursos:
 		if z[0].grow(5).has_point(raton) and pantallas.abierta == "" and not pausa:
 			Recursos.cartel(ci, z[0], z[1])
@@ -1554,7 +1558,7 @@ func _dibujar_caja_info(ci: CanvasItem) -> void:
 		"nacion": caja.size.y = 250
 	caja_info = caja
 	zonas_info.clear()
-	Util.panel(ci, caja, Color(0.09, 0.11, 0.17, 0.94), Datos.ORO_OSCURO, 12, 2, 8)
+	Util.marco(ci, caja, 12, 10, Color("231810"))
 	_dibujar_info(ci, caja)
 	rect_cerrar_info = Rect2(caja.end.x - 30, caja.position.y - 12, 26, 26)
 	ci.draw_circle(rect_cerrar_info.get_center(), 12, Color("3a3024") if not rect_cerrar_info.has_point(raton) else Color("6b5226"), true, -1, true)
@@ -1572,7 +1576,9 @@ func _boton_info(ci: CanvasItem, r: Rect2, texto: String, accion: String, dato, 
 	var fondo := color.darkened(0.55) if activo else Color("2c2a28")
 	if encima and activo:
 		fondo = color.darkened(0.35)
-	Util.panel(ci, r, fondo, color if activo else Color(1, 1, 1, 0.15), 8, 1.5)
+	Util.panel(ci, r, fondo, Util.MADERA_BORDE, 8, 2, 2)
+	Util.brillo_arriba(ci, r.grow(-2), 6, 0.1 if activo else 0.03)
+	Util.filete(ci, r.grow(-3), Color(color, 0.9) if activo else Color(1, 1, 1, 0.1), 6, 1)
 	var x := r.position.x
 	var w := r.size.x
 	if candado:
@@ -1591,7 +1597,7 @@ func _dibujar_comercio(ci: CanvasItem) -> void:
 	zonas_comercio.clear()
 	ci.draw_rect(Rect2(0, 0, Datos.ANCHO, Datos.ALTO), Color(0, 0, 0, 0.55))
 	var caja := Rect2(Datos.ANCHO / 2.0 - 380, 90, 760, 500)
-	Util.panel(ci, caja, Datos.PERGAMINO, Datos.ORO_OSCURO, 18, 3, 14)
+	Util.marco_pergamino(ci, caja, 18, 14)
 	Util.titulo(ci, caja.position + Vector2(28, 16), "Comercio", 32, Datos.TINTA)
 	Util.texto(ci, caja.position + Vector2(200, 30), "Tenés %d de comida · carritos en camino: %d/%d" % [int(estado["comida"]),
 			estado["envios"].size(), Imperio.MAX_CARRITOS], 16, Color(Datos.TINTA, 0.7))
@@ -1646,7 +1652,7 @@ func _dibujar_ajustes(ci: CanvasItem) -> void:
 	zonas_ajustes.clear()
 	ci.draw_rect(Rect2(0, 0, Datos.ANCHO, Datos.ALTO), Color(0, 0, 0, 0.55))
 	var caja := Rect2(Datos.ANCHO / 2.0 - 330, 70, 660, 540)
-	Util.panel(ci, caja, Datos.PERGAMINO, Datos.ORO_OSCURO, 18, 3, 14)
+	Util.marco_pergamino(ci, caja, 18, 14)
 	Util.titulo(ci, caja.position + Vector2(28, 16), "Ajustes", 32, Datos.TINTA)
 	var rc := Rect2(caja.end.x - 56, caja.position.y + 16, 38, 38)
 	Util.boton(ci, rc, "✕", rc.has_point(raton), true, 18)
@@ -1703,7 +1709,7 @@ func _dibujar_barra(ci: CanvasItem) -> void:
 	var paso := BOTON + 8.0
 	var ancho := BARRA.size() * paso + 12.0
 	var fondo := Rect2(Datos.MAPA_ANCHO / 2.0 - ancho / 2.0, Datos.ALTO - BOTON - 26, ancho, BOTON + 16)
-	Util.panel(ci, fondo, Color(0.08, 0.07, 0.06, 0.88), Datos.ORO_OSCURO, 14, 2, 6)
+	Util.marco(ci, fondo, 14, 10, Util.MADERA, 0.6)
 	var resaltar := ""
 	if tutorial >= 0:
 		resaltar = TUTORIAL[tutorial][1]
@@ -1714,19 +1720,22 @@ func _dibujar_barra(ci: CanvasItem) -> void:
 		var encima := r.has_point(raton) and tutorial < 0
 		var activo: bool = (b[0] == "construir" and (menu_construir or colocando != "")) or b[0] == resaltar \
 				or (b[0] == "ajustes" and ajustes_abierto)
-		var col := Color("3a3024") if not encima else Color("54452f")
+		var col := Color("3b2a1c") if not encima else Color("553d28")
 		if activo:
-			col = Color("6b5226")
+			col = Color("8a6326")
 		if cerrado:
-			col = Color("2a2520")
-		Util.panel(ci, r, col, Datos.ORO if (encima or activo) else Color(Datos.ORO, 0.35 if not cerrado else 0.18), 10, 1.5)
+			col = Color("221812")
+		Util.panel(ci, r, col, Util.MADERA_BORDE, 9, 2, 2)
+		Util.brillo_arriba(ci, r.grow(-2), 7, 0.03 if cerrado else (0.16 if activo else 0.09))
+		Util.filete(ci, r.grow(-3), Color(Util.ORO_FILETE, 0.95 if (encima or activo) else (0.3 if not cerrado else 0.1)), 7, 1)
 		Edificios.icono(ci, b[0], r.position + Vector2(BOTON / 2, 26), Datos.TEXTO)
 		if b[0] == "ayuda":
 			Util.centrado(ci, r.position.y + 13, "?", 18, Color.WHITE, r.position.x + BOTON / 2, true)
 		if cerrado:   # todavía no: gris con un candadito
 			ci.draw_rect(r.grow(-2), Color(0.1, 0.09, 0.08, 0.6))
 			Edificios.candado(ci, r.position + Vector2(BOTON / 2, 24), 1.15)
-		Util.centrado(ci, r.position.y + 45, b[1], 12, Datos.ORO if activo else (Datos.GRIS if cerrado else Datos.TEXTO), r.position.x + BOTON / 2, true)
+		Util.texto_ajustado(ci, Vector2(r.position.x, r.position.y + 44), b[1], 13, Color("fff2c8") if activo else (Datos.GRIS if cerrado else Datos.TEXTO),
+				BOTON, true, 3, Color(0, 0, 0, 0.55))
 		if b[0] == resaltar:
 			var latido := 0.5 + 0.5 * sin(t * 6.0)
 			ci.draw_rect(r.grow(4 + latido * 3), Color(1, 0.9, 0.5, 0.9), false, 3.0)
@@ -1739,9 +1748,10 @@ func _dibujar_menu_construir(ci: CanvasItem) -> void:
 	var n := Aldea.ORDEN.size()
 	var ancho := n * 128.0 + 20
 	var caja := Rect2(Datos.MAPA_ANCHO / 2.0 - ancho / 2.0, Datos.ALTO - BOTON - 26 - 222, ancho, 210)
-	Util.panel(ci, caja, Datos.PERGAMINO, Datos.ORO_OSCURO, 14, 3, 8)
-	Util.texto(ci, caja.position + Vector2(16, 8), "Construir", 20, Datos.TINTA, -1, true)
-	Util.texto(ci, caja.position + Vector2(120, 12), "Elegí un edificio y hacé clic cerca del Ayuntamiento", 14, Color(Datos.TINTA, 0.6))
+	Util.marco_pergamino(ci, caja, 14, 8)
+	Util.titulo(ci, caja.position + Vector2(18, 9), "Construir", 21, Datos.TINTA)
+	var w_tit: float = Datos.fuente_titulo.get_string_size("Construir", HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	Util.texto(ci, caja.position + Vector2(18 + w_tit + 16, 13), "Elegí un edificio y hacé clic cerca del Ayuntamiento", 15, Color(Datos.TINTA, 0.62))
 	var resaltar := ""
 	if tutorial >= 0 and TUTORIAL[tutorial][1].begins_with("carta:"):
 		resaltar = TUTORIAL[tutorial][1].substr(6)
@@ -1754,10 +1764,12 @@ func _dibujar_menu_construir(ci: CanvasItem) -> void:
 		var c: Array = d["costo"]
 		var motivo := Aldea.puede_elegir(estado, tipo)
 		var encima := r.has_point(raton)
-		Util.panel(ci, r, Color("fff8e0") if encima else Color("fbf6ea"), Datos.ORO if encima and motivo == "" else Color(Datos.TINTA, 0.25), 10, 2)
+		Util.panel(ci, r, Color("fffaea") if encima else Color("f9f0d8"), Color("b8862e") if encima and motivo == "" else Color(Util.PERG_BORDE, 0.35),
+				10, 2, 4 if encima else 2)
+		Util.panel(ci, Rect2(r.position + Vector2(6, 6), Vector2(r.size.x - 12, 86)), Color("e6d3a6", 0.45), Color(0, 0, 0, 0), 7, 0)
 		# dibujito del edificio
 		Edificios.dibujar(ci, tipo, r.position + Vector2(61, 96 if tipo == "ayuntamiento" else 88), 1, t, 1.0)
-		Util.centrado(ci, r.position.y + 98, d["nombre"], 14 if d["nombre"].length() < 13 else 11, Datos.TINTA, r.get_center().x, true)
+		Util.texto_ajustado(ci, Vector2(r.position.x, r.position.y + 96), d["nombre"], 16, Datos.TINTA, r.size.x, true)
 		var txt := Aldea.texto_costo(c)
 		if motivo.begins_with("Ya tenés"):
 			txt = "ya lo tenés"
@@ -1765,8 +1777,11 @@ func _dibujar_menu_construir(ci: CanvasItem) -> void:
 			txt = "no entran más"
 		elif motivo.begins_with("Primero"):
 			txt = "primero el Ayuntamiento"
-		Util.centrado(ci, r.position.y + 118, txt, 12, Color("2f7a35") if motivo == "" else Color("a0503c"), r.get_center().x, true)
-		Util.centrado(ci, r.position.y + 136, notas[tipo], 11, Color(Datos.TINTA, 0.6), r.get_center().x)
+		# el precio en una plaquita: verde si se puede, rojiza si no
+		var chip := Rect2(r.position + Vector2(8, 118), Vector2(r.size.x - 16, 20))
+		Util.panel(ci, chip, Color("2f7a35") if motivo == "" else Color("a0503c", 0.16), Color(0, 0, 0, 0.25) if motivo == "" else Color(0, 0, 0, 0), 10, 1)
+		Util.texto_ajustado(ci, chip.position + Vector2(0, 1), txt, 13, Color("f4ffe8") if motivo == "" else Color("8a3a28"), chip.size.x, true)
+		Util.texto_ajustado(ci, Vector2(r.position.x, r.position.y + 141), notas[tipo], 12, Color(Datos.TINTA, 0.62), r.size.x)
 		if tipo == resaltar:
 			var latido := 0.5 + 0.5 * sin(t * 6.0)
 			ci.draw_rect(r.grow(3 + latido * 3), Color(0.95, 0.6, 0.1, 0.95), false, 3.0)
@@ -1776,7 +1791,7 @@ func _dibujar_menu_construir(ci: CanvasItem) -> void:
 		if z[0].has_point(raton):
 			var desc: String = Aldea.EDIFICIOS[z[1]]["desc"]
 			var rr := Rect2(caja.position.x, caja.position.y - 52, caja.size.x, 46)
-			Util.panel(ci, rr, Datos.TINTA, Datos.ORO_OSCURO, 10, 1.5)
+			Util.marco(ci, rr, 10, 6)
 			Util.parrafo(ci, rr.position + Vector2(12, 6), desc, rr.size.x - 24, 14, Datos.TEXTO, 1.15)
 
 
@@ -2076,7 +2091,7 @@ func _dibujar_info(ci: CanvasItem, caja: Rect2) -> void:
 func _dibujar_pausa(ci: CanvasItem) -> void:
 	ci.draw_rect(Rect2(0, 0, Datos.ANCHO, Datos.ALTO), Color(0, 0, 0, 0.6))
 	var caja := Rect2(Datos.ANCHO / 2.0 - 260, Datos.ALTO / 2.0 - 190, 520, 380)
-	Util.panel(ci, caja, Datos.PANEL, Datos.ORO_OSCURO, 18, 2, 14)
+	Util.marco(ci, caja, 18, 14)
 	Util.titulo_centrado(ci, caja.position.y + 22, "PAUSA", 44, Datos.ORO)
 	rects_pausa.clear()
 	for i in OPCIONES_PAUSA.size():

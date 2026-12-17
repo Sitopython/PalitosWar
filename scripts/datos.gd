@@ -30,16 +30,19 @@ var ROJO := Color("c9483a")
 var VERDE := Color("5aa856")
 
 # ----------------------------------------------------------------- fuentes
-# Fuentes del sistema (vienen con Windows). Si no están, Godot usa otra parecida.
+# Fuentes que vienen adentro del juego (carpeta fuentes/), así se ven igual en Windows
+# y en el navegador, donde no hay fuentes del sistema.
 var fuente: Font
 var fuente_negrita: Font
 var fuente_titulo: Font
 
 
 func _ready() -> void:
-	fuente = _sistema(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"], 400)
-	fuente_negrita = _sistema(["Palatino Linotype", "Book Antiqua", "Georgia", "serif"], 700)
-	fuente_titulo = _sistema(["Constantia", "Palatino Linotype", "Georgia", "serif"], 700)
+	var alegreya: Font = load("res://fuentes/Alegreya.ttf")
+	var cinzel: Font = load("res://fuentes/Cinzel.ttf")
+	fuente = _grosor(alegreya, 500)
+	fuente_negrita = _grosor(alegreya, 800)
+	fuente_titulo = _grosor(cinzel, 700)
 	# El juego arranca en pantalla completa; para las fotos de prueba, en ventana.
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--recorrido") or a.begins_with("--foto"):
@@ -56,12 +59,12 @@ func _input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 
 
-func _sistema(nombres: Array, peso: int) -> Font:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(nombres)
-	f.font_weight = peso
-	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_AUTO
+func _grosor(base: Font, peso: int) -> Font:
+	var f := FontVariation.new()
+	f.base_font = base
+	var ts := TextServerManager.get_primary_interface()
+	f.variation_opentype = {ts.name_to_tag("wght"): peso}
+	f.opentype_features = {ts.name_to_tag("lnum"): 1}   # números "altos" (300 y no ³⁰⁰ estilo antiguo)
 	return f
 
 
